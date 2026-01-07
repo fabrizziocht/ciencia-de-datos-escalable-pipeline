@@ -27,6 +27,7 @@ import org.apache.flink.connector.kafka.source.enumerator.initializer.OffsetsIni
 import org.apache.flink.core.fs.Path;
 import org.apache.flink.streaming.api.datastream.DataStream;
 import org.apache.flink.streaming.api.environment.StreamExecutionEnvironment;
+import org.apache.flink.streaming.api.functions.sink.filesystem.OutputFileConfig;
 import org.apache.flink.streaming.api.functions.sink.filesystem.rollingpolicies.DefaultRollingPolicy;
 import org.json.JSONObject;
 import org.apache.flink.connector.file.sink.FileSink;
@@ -65,9 +66,14 @@ public class DataStreamJob {
 					}
 				});
 
+		OutputFileConfig fileConfig = OutputFileConfig.builder()
+				.withPartSuffix(".json")
+				.build();
+
 
 		FileSink<String> sink = FileSink
 				.forRowFormat(new Path("s3://fraud-events/"), new SimpleStringEncoder<String>("UTF-8"))
+				.withOutputFileConfig(fileConfig)
 				.withRollingPolicy(
 						DefaultRollingPolicy.builder()
 								.withRolloverInterval(Duration.ofMinutes(15))

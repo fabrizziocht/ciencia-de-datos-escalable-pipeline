@@ -55,6 +55,7 @@ services:
       /bin/sh -c "
       /usr/bin/mc alias set myminio http://minio:9000 minioadmin minioadmin;
       /usr/bin/mc mb myminio/fraud-events || true;
+      /usr/bin/mc mb myminio/checkpoints || true;
       exit 0;
       "
     networks:
@@ -78,7 +79,7 @@ services:
         fs.s3a.path.style.access: true
         fs.s3a.endpoint: http://minio:9000
         execution.checkpointing.interval: 10000
-        execution.checkpointing.mode: AT_LEAST_ONCE
+        execution.checkpointing.mode: EXACTLY_ONCE
     volumes:
       - flink_data:/opt/flink/data
     networks:
@@ -150,7 +151,7 @@ services:
     command: airflow scheduler
 
   spark:
-    image: apache/spark:3.5.0
+    image: apache/spark:4.1.0
     ports:
       - "8082:8080"
       - "7077:7077"

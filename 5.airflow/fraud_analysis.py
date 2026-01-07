@@ -1,11 +1,3 @@
-#!/usr/bin/env python3
-"""
-PySpark Job - Análisis de Fraude desde MinIO
-Lee TODOS los archivos del bucket (sin importar fecha/carpeta)
-Genera reportes para Tableau
-SIN dependencia de minio - usa Spark S3 nativo
-"""
-
 from pyspark.sql import SparkSession
 from pyspark.sql.functions import col, count, avg, desc, from_json, schema_of_json
 from datetime import datetime
@@ -22,7 +14,6 @@ TIMESTAMP = datetime.now().strftime("%Y%m%d_%H%M%S")
 
 
 def read_all_fraud_events_from_s3(spark):
-    """Lee TODOS los archivos JSON del bucket S3/MinIO usando Spark"""
     print(f"\n{'='*60}\nLEYENDO EVENTOS DE FRAUDE DESDE S3\n{'='*60}")
 
     try:
@@ -40,7 +31,7 @@ def read_all_fraud_events_from_s3(spark):
 
         # Leer archivos JSON del bucket
         # Spark lee automáticamente todos los archivos *.json recursivamente
-        df = spark.read.json(f"{BUCKET}/*.json")
+        df = spark.read.json(f"{BUCKET}/*")
 
         print(f"✓ Eventos leídos desde S3: {df.count()}")
         return df
@@ -147,7 +138,7 @@ def main():
     df = read_all_fraud_events_from_s3(spark)
 
     if df is None or df.count() == 0:
-        print("\n⚠ No hay eventos de fraude en MinIO")
+        print("\nNo hay eventos de fraude en MinIO")
         spark.stop()
         return
 

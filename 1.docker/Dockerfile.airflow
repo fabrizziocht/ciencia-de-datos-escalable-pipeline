@@ -2,9 +2,9 @@ FROM apache/airflow:2.7.3-python3.11
 
 USER root
 
-# Instalar OpenJDK 17 (versión requerida por Spark 3.5)
+# Install OpenJDK 17 (versión requerida por Spark 3.5+; keeps working for 4.1.0)
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends openjdk-17-jdk && \
+    apt-get install -y --no-install-recommends openjdk-17-jdk wget && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
@@ -13,12 +13,23 @@ RUN apt-get update && \
 ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-arm64
 ENV PATH=$JAVA_HOME/bin:$PATH
 
+# Install Spark 4.1.0 binaries (download the tgz for Hadoop 3 compatibility)
+RUN wget https://archive.apache.org/dist/spark/spark-4.1.0/spark-4.1.0-bin-hadoop3.tgz && \
+    tar -xzf spark-4.1.0-bin-hadoop3.tgz -C /opt/ && \
+    ln -s /opt/spark-4.1.0-bin-hadoop3 /opt/spark && \
+    rm spark-4.1.0-bin-hadoop3.tgz
+
+ENV SPARK_HOME=/opt/spark
+ENV PATH=$PATH:$SPARK_HOME/bin:$SPARK_HOME/sbin
+ENV PYSPARK_PYTHON=python3
+
 # Verificación opcional (útil para debug en logs de build)
-RUN java -version
+RUN java -version && spark-submit --version
 
 USER airflow
 
-# Instalar proveedores necesarios
+# Install providers and matching PySpark
 RUN pip install --no-cache-dir \
-    apache-airflow-providers-apache-spark==4.1.1 \
-    apache-airflow-providers-apache-kafka==1.1.1
+    apache-airflow-providers-apache-spark==5.3.1 \
+    apache-airflow-providers-apache-kafka==1.1.1 \
+    pyspark==4.1.0
