@@ -1,0 +1,13 @@
+# Kafka
+confluent-kafka==2.3.0
+
+# Spark
+pyspark==3.5.0
+
+# MinIO
+minio==7.2.0
+
+# Utilidades
+pandas==2.1.3
+numpy==1.26.2
+requests==2.31.0

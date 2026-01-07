@@ -1,0 +1,24 @@
+FROM apache/airflow:2.7.3-python3.11
+
+USER root
+
+# Instalar OpenJDK 17 (versión requerida por Spark 3.5)
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends openjdk-17-jdk && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
+# Configurar JAVA_HOME y PATH correctamente para arm64
+# En Debian/Ubuntu con openjdk-17-jdk, la ruta en arm64 es esta:
+ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-arm64
+ENV PATH=$JAVA_HOME/bin:$PATH
+
+# Verificación opcional (útil para debug en logs de build)
+RUN java -version
+
+USER airflow
+
+# Instalar proveedores necesarios
+RUN pip install --no-cache-dir \
+    apache-airflow-providers-apache-spark==4.1.1 \
+    apache-airflow-providers-apache-kafka==1.1.1
