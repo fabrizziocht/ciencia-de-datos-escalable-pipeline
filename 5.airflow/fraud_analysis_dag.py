@@ -16,7 +16,7 @@ dag = DAG(
     'fraud_analysis_dag',
     default_args=default_args,
     description='Análisis de fraude en casino cada 5 minutos',
-    schedule_interval='*/5 * * * *',  # Cada 5 minutos
+    schedule_interval='*/1 * * * *',  # Cada 1 minuto (testing)
     max_active_runs=1,
     catchup=False,
 )
@@ -45,13 +45,18 @@ spark_job = SparkSubmitOperator(
     task_id='analyze_fraud_events',
     conn_id='spark_default',
     application='/opt/airflow/dags/fraud_analysis.py',
-    packages='org.apache.hadoop:hadoop-aws:3.3.4,com.amazonaws:aws-java-sdk-s3:1.12.565',
+    packages='org.apache.hadoop:hadoop-aws:3.4.0,org.apache.hadoop:hadoop-common:3.4.0,software.amazon.awssdk:bundle:2.25.11',
     name='fraud_analysis',
-    executor_cores=1,
-    executor_memory="2g",
+    conf={
+        'spark.master': 'local[*]',
+        'spark.hadoop.fs.s3a.endpoint': 'http://minio:9000',
+        'spark.hadoop.fs.s3a.access.key': 'minioadmin',
+        'spark.hadoop.fs.s3a.secret.key': 'minioadmin',
+        'spark.hadoop.fs.s3a.path.style.access': 'true',
+        'spark.hadoop.fs.s3a.impl': 'org.apache.hadoop.fs.s3a.S3AFileSystem',
+        'spark.hadoop.fs.s3a.connection.ssl.enabled': 'false',
+    },
     driver_memory="2g",
-    num_executors=1,
-    total_executor_cores=1,
     dag=dag,
 )
 

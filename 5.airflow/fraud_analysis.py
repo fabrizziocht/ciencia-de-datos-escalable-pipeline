@@ -9,7 +9,8 @@ MINIO_ENDPOINT = 'http://minio:9000'
 MINIO_ACCESS = 'minioadmin'
 MINIO_SECRET = 'minioadmin'
 BUCKET = 's3a://fraud-events'
-OUTPUT_DIR = '/opt/spark/output'
+OUTPUT_DIR = '/tmp/fraud_reports'
+OUTPUT_S3 = 's3a://fraud-events/reports'
 TIMESTAMP = datetime.now().strftime("%Y%m%d_%H%M%S")
 
 
@@ -77,15 +78,15 @@ def generate_tableau_reports(df):
         col('original_event.session_id').alias('session_id')
     ).fillna('')  # Llenar valores nulos
 
-    # Exportar Parquet
-    parquet_file = f'{OUTPUT_DIR}/fraud_report_{TIMESTAMP}.parquet'
-    report_df.coalesce(1).write.mode('overwrite').parquet(parquet_file)
-    print(f"✓ Parquet: {parquet_file}")
+    # Exportar JSON a S3
+    json_file = f'{OUTPUT_S3}/fraud_report_{TIMESTAMP}.json'
+    report_df.coalesce(1).write.mode('overwrite').json(json_file)
+    print(f"✓ JSON: {json_file}")
 
-    # Guardar como latest
-    report_df.coalesce(1).write.mode('overwrite').parquet(
-        f'{OUTPUT_DIR}/fraud_report_latest.parquet')
-    print(f"✓ Latest Parquet guardado")
+    # Guardar como latest en S3
+    report_df.coalesce(1).write.mode('overwrite').json(
+        f'{OUTPUT_S3}/fraud_report_latest.json')
+    print(f"✓ Latest JSON guardado en S3")
 
     # Resumen JSON
     avg_fraud_score = float(df.agg(avg('fraud_score')).collect()[0][0] or 0)
@@ -124,12 +125,13 @@ def main():
     # Spark Session con S3 support
     spark = SparkSession.builder \
         .appName("FraudAnalysis") \
-        .master("spark://spark:7077") \
         .config("spark.hadoop.fs.s3a.endpoint", MINIO_ENDPOINT) \
         .config("spark.hadoop.fs.s3a.access.key", MINIO_ACCESS) \
         .config("spark.hadoop.fs.s3a.secret.key", MINIO_SECRET) \
         .config("spark.hadoop.fs.s3a.path.style.access", "true") \
         .config("spark.hadoop.fs.s3a.impl", "org.apache.hadoop.fs.s3a.S3AFileSystem") \
+        .config("spark.hadoop.fs.s3a.connection.ssl.enabled", "false") \
+        .config("spark.hadoop.fs.s3a.aws.credentials.provider", "org.apache.hadoop.fs.s3a.SimpleAWSCredentialsProvider") \
         .getOrCreate()
 
     print("✓ Spark Session iniciada")
@@ -146,9 +148,9 @@ def main():
     summary = generate_tableau_reports(df)
 
     print(f"\n{'='*60}\n✓ COMPLETADO\n{'='*60}")
-    print(f"\nReportes en: {OUTPUT_DIR}")
-    print(f"  - fraud_report_{TIMESTAMP}.parquet")
-    print(f"  - fraud_report_latest.parquet (para Tableau)")
+    print(f"\nReportes en: {OUTPUT_S3}")
+    print(f"  - fraud_report_{TIMESTAMP}.json")
+    print(f"  - fraud_report_latest.json")
     print()
 
     spark.stop()

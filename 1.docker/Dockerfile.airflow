@@ -8,20 +8,17 @@ RUN apt-get update && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
-# Configurar JAVA_HOME y PATH correctamente para arm64
-# En Debian/Ubuntu con openjdk-17-jdk, la ruta en arm64 es esta:
-ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-arm64
-ENV PATH=$JAVA_HOME/bin:$PATH
-
-# Install Spark 4.1.0 binaries (download the tgz for Hadoop 3 compatibility)
+# Install Spark 4.1.0 binaries
 RUN wget https://archive.apache.org/dist/spark/spark-4.1.0/spark-4.1.0-bin-hadoop3.tgz && \
     tar -xzf spark-4.1.0-bin-hadoop3.tgz -C /opt/ && \
     ln -s /opt/spark-4.1.0-bin-hadoop3 /opt/spark && \
     rm spark-4.1.0-bin-hadoop3.tgz
 
+# Set environment variables - JAVA and SPARK
+ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-arm64
 ENV SPARK_HOME=/opt/spark
-ENV PATH=$PATH:$SPARK_HOME/bin:$SPARK_HOME/sbin
 ENV PYSPARK_PYTHON=python3
+ENV PATH="${JAVA_HOME}/bin:${SPARK_HOME}/bin:${SPARK_HOME}/sbin:${PATH}"
 
 # Verificación opcional (útil para debug en logs de build)
 RUN java -version && spark-submit --version
@@ -29,7 +26,8 @@ RUN java -version && spark-submit --version
 USER airflow
 
 # Install providers and matching PySpark
+# Note: apache-airflow-providers-apache-spark 4.1.5 is compatible with Airflow 2.7.3
 RUN pip install --no-cache-dir \
-    apache-airflow-providers-apache-spark==5.3.1 \
+    apache-airflow-providers-apache-spark==4.1.5 \
     apache-airflow-providers-apache-kafka==1.1.1 \
-    pyspark==4.1.0
+    pyspark==3.5.0
